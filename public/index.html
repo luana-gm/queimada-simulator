@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queimada Simulator — Área Verde do NAC</title>
+  <meta name="description" content="Jogo web 2D multiplayer 3 contra 3 em rede local (LAN) na Área Verde do NAC." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23f97316' stroke='%2323282d' stroke-width='5'/%3E%3Cpath d='M16 14c10 12 10 24 0 36M48 14c-10 12-10 24 0 36' fill='none' stroke='%237c2d12' stroke-width='4'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="paper-sheet">
+    <!-- Cabeçalho limpo e arejado -->
+    <header class="top-bar">
+      <div class="top-left-cluster">
+        <div class="score-pill" id="compactScorePill" aria-label="Placar em campo">
+          <span class="score-side blue"><span class="score-dot blue"></span><strong id="hudBlueAlive">3</strong></span>
+          <span class="score-x">×</span>
+          <span class="score-side red"><strong id="hudRedAlive">3</strong><span class="score-dot red"></span></span>
+        </div>
+        <h1 class="game-title">Queimada Simulator</h1>
+      </div>
+
+      <div class="hud-center" aria-live="polite">
+        <span class="possession-pill" id="possessionPill">Lobby</span>
+      </div>
+
+      <div class="top-actions">
+        <span class="net-dot" id="netStatus" title="Conectando..."></span>
+        <button id="btnSound" class="sketch-btn icon-only" type="button" title="Alternar som" aria-label="Alternar som">🔊</button>
+        <button id="btnLobbyTop" class="sketch-btn" type="button">Lobby</button>
+      </div>
+    </header>
+
+    <!-- Palco principal -->
+    <main class="stage-wrapper">
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="1120" height="580" aria-label="Quadra verde do NAC"></canvas>
+
+        <!-- Lobby limpo -->
+        <section id="lobbyOverlay" class="overlay-screen" aria-labelledby="lobbyHeading">
+          <div class="notebook-card lobby-card">
+            <div class="tape-strip tape-left" aria-hidden="true"></div>
+            <div class="tape-strip tape-right" aria-hidden="true"></div>
+
+            <div class="lobby-header">
+              <h2 id="lobbyHeading" class="lobby-title">QUEIMADA SIMULATOR</h2>
+              <p class="lobby-tagline" id="lobbyStatusText">Área Verde do NAC • 3×3 LAN</p>
+            </div>
+
+            <form id="joinForm" class="join-bar" autocomplete="off">
+              <input
+                id="playerNameInput"
+                type="text"
+                maxlength="14"
+                placeholder="Seu nome"
+                aria-label="Seu nome"
+                required
+              />
+
+              <div class="team-picker" role="radiogroup" aria-label="Time">
+                <button type="button" class="team-pick-btn blue active" id="pickBlueBtn" data-team="blue">
+                  🔵 Azul <span class="count-num" id="blueCountTag">0</span>/3
+                </button>
+                <button type="button" class="team-pick-btn red" id="pickRedBtn" data-team="red">
+                  🔴 Vermelho <span class="count-num" id="redCountTag">0</span>/3
+                </button>
+              </div>
+
+              <button id="btnJoinLobby" class="join-sketch-btn" type="submit">Entrar</button>
+            </form>
+
+            <p id="lobbyErrorMsg" class="lobby-error hidden" role="alert"></p>
+
+            <div class="roster-grid">
+              <div class="roster-box blue-box">
+                <h3>TIME AZUL</h3>
+                <ul class="roster-list" id="blueRosterList"></ul>
+              </div>
+
+              <div class="vs-doodle" aria-hidden="true">VS</div>
+
+              <div class="roster-box red-box">
+                <h3>TIME VERMELHO</h3>
+                <ul class="roster-list" id="redRosterList"></ul>
+              </div>
+            </div>
+
+            <div class="quick-controls-strip">
+              <span><kbd>WASD</kbd> / <kbd>Setas</kbd> Mover</span>
+              <span><kbd>ESPAÇO</kbd> Jogar</span>
+              <span><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> Defender</span>
+            </div>
+
+            <div class="lobby-cta">
+              <button id="btnStartMatch" class="primary-sketch-btn" type="button" disabled>
+                ▶ Jogar
+              </button>
+              <button id="btnLeaveSlot" class="sketch-btn hidden" type="button">Sair</button>
+              <button id="btnWatchLive" class="sketch-btn hidden" type="button">👁 Assistir</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tela de Vitória limpa -->
+        <section id="victoryOverlay" class="overlay-screen hidden" aria-labelledby="victoryBanner">
+          <div class="notebook-card victory-card">
+            <div class="victory-ribbon">
+              <h2 id="victoryBanner">VENCEDORES</h2>
+            </div>
+
+            <div id="winnerTeamLabel" class="winner-team-badge blue">TIME AZUL</div>
+
+            <div class="celebration-stage">
+              <canvas id="victoryCanvas" width="250" height="168" aria-hidden="true"></canvas>
+              <div id="victoryShout" class="victory-shout">OLÉÉÉ!</div>
+            </div>
+
+            <div class="victory-stats">
+              <div class="stat-chip" title="Tempo de partida">
+                <span class="stat-icon">⏱</span>
+                <strong id="statTime">00:00</strong>
+              </div>
+              <div class="stat-chip" title="Combos defendidos">
+                <span class="stat-icon">🛡</span>
+                <strong id="statCombos">0</strong>
+              </div>
+              <div class="stat-chip" title="Arremessos Na Mosca">
+                <span class="stat-icon">🎯</span>
+                <strong id="statPerfects">0</strong>
+              </div>
+            </div>
+
+            <div class="victory-actions">
+              <button id="btnPlayAgain" class="primary-sketch-btn" type="button">↻ Jogar Novamente</button>
+              <button id="btnBackToLobby" class="sketch-btn" type="button">Lobby</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Base inferior limpa: 3 blocos Azul | Controles compactos | 3 blocos Vermelho -->
+      <footer class="scoreboard-bar" aria-label="Jogadores e controles">
+        <div class="blocks-row blue-team" id="blueBlocks">
+          <div class="player-block alive" data-player="0"><span class="pb-top"><span class="pb-id">J1</span><span class="pb-badge"></span></span><span class="pb-name">---</span></div>
+          <div class="player-block alive" data-player="1"><span class="pb-top"><span class="pb-id">J2</span><span class="pb-badge"></span></span><span class="pb-name">---</span></div>
+          <div class="player-block alive" data-player="2"><span class="pb-top"><span class="pb-id">J3</span><span class="pb-badge"></span></span><span class="pb-name">---</span></div>
+        </div>
+
+        <div class="hud-mini-legend">
+          <div id="myPlayerBadge" class="my-player-badge hidden"></div>
+          <div class="legend-line">
+            <kbd>WASD</kbd> Mover &nbsp;·&nbsp; <kbd>ESPAÇO</kbd> Jogar &nbsp;·&nbsp; <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> Defender
+          </div>
+        </div>
+
+        <div class="blocks-row red-team" id="redBlocks">
+          <div class="player-block alive" data-player="3"><span class="pb-top"><span class="pb-id">J4</span><span class="pb-badge"></span></span><span class="pb-name">---</span></div>
+          <div class="player-block alive" data-player="4"><span class="pb-top"><span class="pb-id">J5</span><span class="pb-badge"></span></span><span class="pb-name">---</span></div>
+          <div class="player-block alive" data-player="5"><span class="pb-top"><span class="pb-id">J6</span><span class="pb-badge"></span></span><span class="pb-name">---</span></div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="ui.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

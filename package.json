@@ -1,0 +1,13 @@
+{
+  "name": "queimada-simulator",
+  "version": "2.0.0",
+  "description": "Queimada Simulator — Jogo 2D multiplayer competitivo 3x3 em rede local (LAN) na Área Verde do NAC",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
